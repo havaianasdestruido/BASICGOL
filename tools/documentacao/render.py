@@ -210,11 +210,29 @@ class Renderer:
         result = []
         for name in sorted(self.names_for(symbol)):
             for ref in self.refs.get(name, []):
+                if not self.in_scope(symbol, ref):
+                    continue
                 key = (ref.path, ref.line, ref.kind, ref.symbol)
                 if key not in seen:
                     seen.add(key)
                     result.append(ref)
         return sorted(result, key=lambda r: (r.path, r.line, r.symbol))
+
+    def in_scope(self, symbol: Symbol, ref: Reference) -> bool:
+        """Com nomes repetidos, só conta o próprio arquivo e os scripts que o carregam.
+
+        A busca de evidências é por identificador. Quando `ok`, `main` ou `roda` são
+        definidos em vários arquivos, contar o repositório inteiro atribui as chamadas
+        de um homônimo aos outros e deixa as páginas deles praticamente idênticas.
+        """
+        homonyms = self.inv.by_name.get(ref.symbol, [])
+        if len(homonyms) < 2 or ref.path == symbol.path:
+            return True
+        source = self.inv.sources.get(ref.path)
+        if symbol.language != "shell" or source is None or source.language != "shell":
+            return False
+        loads = rf"^\s*(?:\.|source)\s.*\b{re.escape(Path(symbol.path).name)}\b"
+        return not any(s.path == ref.path for s in homonyms) and bool(re.search(loads, source.text, re.M))
 
     def source_snippet(self, path: str, line: int, context: int = 2, end: int | None = None) -> tuple[str, int, int, str]:
         """Recorta linhas de contexto e resolve fonte real de heredoc virtual."""
@@ -686,6 +704,8 @@ class Renderer:
         contract = self.contract(symbol)
         aliases = sorted(symbol.aliases)
         title = symbol.name + (f" · {' · '.join(aliases)}" if aliases and symbol.kind == "macro" else "")
+        if len(self.inv.by_name[symbol.name]) > 1:
+            title = f"{symbol.name} ({symbol.path})"
         summary = contract.get("resumo") or (symbol.comment.splitlines()[0] if symbol.comment else "")
         if not summary and symbol.kind == "macro":
             body = symbol.body.strip()
@@ -784,14 +804,11 @@ class Renderer:
         out.append(self.portability(symbol))
         out.append(self.integration_checklist(symbol))
         out.append(self.symbol_faq(symbol, contract, summary))
+        label = symbol.name
         if symbol.kind == "macro":
-            folder = f"referencia/linguagem/{self.macro_category(symbol)}"
             label = next((a for a in aliases if not a.startswith("BG_")), symbol.name)
-            self.page(self.slug(symbol), title, "".join(out), label=label, description=summary)
-        elif symbol.kind == "função C" and symbol.path.startswith(("include/", "src/")):
-            self.page(self.slug(symbol), title, "".join(out), label=symbol.name, description=summary)
-        else:
-            self.page(self.slug(symbol), title, "".join(out), label=symbol.name, description=summary)
+        # O nome na descrição distingue variantes que compartilham o mesmo resumo.
+        self.page(self.slug(symbol), title, "".join(out), label=label, description=f"{title}: {summary}")
 
     def render_indexes(self) -> None:
         """Gera índices de referência por família de macro e módulo de biblioteca."""
@@ -845,7 +862,8 @@ class Renderer:
                 files = len({r.path for r in self.direct_refs(symbol)})
                 rows.append(f"| {self.link(symbol)} | {symbol.visibility} | {summary} | {files} | {self.gh_link(symbol.path, symbol.line, label='fonte')} |\n")
             rows.append(self.module_faq(module, label, symbols))
-            self.page(folder + "/index", label, "".join(rows), label="Visão geral", position=0)
+            title = f"{label} (funções)" if label in CAT_LABELS.values() else label
+            self.page(folder + "/index", title, "".join(rows), label="Visão geral", position=0)
             body.append(f"- [{label}](/{folder}/) — {len(symbols)} função(ões)\n")
         body.append("\n## Funções internas\n\nVeja [o inventário interno](/internos/) para transpilador, testes, runners e scripts Python.\n")
         lang_rows = ["# Palavras-chave e macros\n\n"]
@@ -1030,7 +1048,7 @@ class Renderer:
             else:
                 out.append("Nenhuma invocação literal foi localizada; revisar o harness.\n")
             out.append(self.mode_faq(mode))
-            self.page(f"testes/modos/{slug}", mode["mode"], "".join(out), label=mode["mode"])
+            self.page(f"testes/modos/{slug}", f"Modo {mode['mode']}", "".join(out), label=mode["mode"])
         mode_rows.append(self.faq(
             "Perguntas frequentes sobre os modos de integração e falha fatal do harness.",
             [

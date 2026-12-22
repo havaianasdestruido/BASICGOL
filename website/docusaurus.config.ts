@@ -8,7 +8,9 @@ import type * as Preset from '@docusaurus/preset-classic';
 const config: Config = {
   title: 'BASICGOL',
   tagline: 'A legibilidade do BASIC e do Portugol, com a portabilidade de C11.',
-  url: process.env.DOCS_URL ?? 'https://havaianasdestruido.github.io',
+  // Canonical, og:url, hreflang e sitemap derivam daqui: tem de ser o domínio que
+  // responde 200 (o *.github.io apenas redireciona). O site fica em /BASICGOL/.
+  url: process.env.DOCS_URL ?? 'https://pato.is-a.dev',
   baseUrl: process.env.DOCS_BASE_URL ?? '/BASICGOL/',
   // The single source is kept at the repository root and published at the site root.
   plugins: [
@@ -17,7 +19,7 @@ const config: Config = {
         name: 'publish-llms-txt',
         async postBuild({outDir}) {
           await copyFile(path.resolve(context.siteDir, '../llms.txt'), path.join(outDir, 'llms.txt'));
-          await publishPlayground(outDir, context.baseUrl);
+          await publishPlayground(outDir, context.baseUrl, context.siteConfig.url);
         },
       };
     },
@@ -59,6 +61,18 @@ const config: Config = {
         },
         blog: false,
         pages: false,
+        sitemap: {
+          // A busca não tem conteúdo próprio para indexar.
+          ignorePatterns: [`${process.env.DOCS_BASE_URL ?? '/BASICGOL/'}search/**`],
+          // O playground é HTML próprio, fora das rotas do Docusaurus.
+          createSitemapItems: async ({defaultCreateSitemapItems, ...params}) => {
+            const {url, baseUrl} = params.siteConfig;
+            return [
+              ...(await defaultCreateSitemapItems(params)),
+              {url: new URL(`${baseUrl}playground/`, url).href, changefreq: 'weekly', priority: 0.5},
+            ];
+          },
+        },
         theme: {customCss: './src/css/custom.css'},
       } satisfies Preset.Options,
     ],

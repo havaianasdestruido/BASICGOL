@@ -1,8 +1,10 @@
 """Testes do gerador: descoberta, evidência, portabilidade e determinismo."""
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 from tools.documentacao.analise import collect
@@ -137,6 +139,23 @@ class GeradorTest(unittest.TestCase):
         self.assertIn("## Perguntas frequentes", text)
         self.assertIn("if (", text)
         self.assertIn("ocorrência", text)
+
+    def test_titulos_e_descricoes_sao_unicos(self) -> None:
+        """Páginas com título ou descrição repetidos são tratadas como duplicatas na busca."""
+        with tempfile.TemporaryDirectory() as tmp:
+            renderer = Renderer(self.inv, {}, "https://github.com/havaianasdestruido/BASICGOL", "test-commit")
+            renderer.write(Path(tmp) / "docs")
+        for field in ("title", "description"):
+            found = (re.search(rf"^{field}: (.+)$", text.split("\n---", 1)[0], re.M)
+                     for path, text in renderer.pages.items() if path.endswith(".mdx"))
+            repeated = [value for value, n in Counter(m.group(1) for m in found if m).items() if n > 1]
+            self.assertEqual(repeated, [], field)
+
+    def test_homonimos_nao_compartilham_evidencia(self) -> None:
+        """As chamadas de um `ok()` não contam como uso do `ok()` de outro script."""
+        renderer = Renderer(self.inv, {}, "https://github.com/havaianasdestruido/BASICGOL", "test-commit")
+        ok = next(s for s in self.inv.by_name["ok"] if s.path == "tests/run_msvc.sh")
+        self.assertEqual({r.path for r in renderer.direct_refs(ok)}, {"tests/run_msvc.sh"})
 
     def test_nao_apaga_saida_nao_gerenciada(self) -> None:
         """Limpeza recusa diretório sem marcador de geração."""

@@ -2,7 +2,7 @@
 const {cp, mkdir, readFile, writeFile, access} = require('node:fs/promises');
 const path = require('node:path');
 
-module.exports = async function publicarPlayground(outDir, baseUrl = '/BASICGOL/') {
+module.exports = async function publicarPlayground(outDir, baseUrl = '/BASICGOL/', siteUrl = 'https://pato.is-a.dev') {
   const raiz = path.resolve(__dirname, '..');
   const pacote = path.join(raiz, 'publico/toolchain/wasi-cc.tar.gz');
   try {
@@ -20,7 +20,10 @@ module.exports = async function publicarPlayground(outDir, baseUrl = '/BASICGOL/
     const alvo = path.join(destino, arquivo);
     let texto = await readFile(alvo, 'utf8');
     if (arquivo === 'index.html') {
-      texto = texto.replace('</head>', `<link rel="describedby" href="${baseUrl}llms.txt" /></head>`);
+      // Uma só URL canônica para /playground/, /playground/index.html e os links ?p=, ?theme=…
+      const canonica = new URL(`${baseUrl}playground/`, siteUrl).href;
+      texto = texto.replace('</head>', `<link rel="describedby" href="${baseUrl}llms.txt" />`
+        + `<link rel="canonical" href="${canonica}" /><meta property="og:url" content="${canonica}" /></head>`);
     }
     await writeFile(alvo, texto.replaceAll('../vendor/', './vendor/').replaceAll('../publico/', './publico/'));
   }
