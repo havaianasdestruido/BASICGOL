@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://havaianasdestruido.github.io/BASICGOL/">Documentação</a> ·
+  <a href="https://pato.is-a.dev/BASICGOL/">Documentação</a> ·
   <a href="playground/README.md">Playground</a> ·
   <a href="docs/exemplos/">Exemplos</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
@@ -124,7 +124,7 @@ Detalhes e licenças de terceiros: [`playground/README.md`](playground/README.md
 
 | Documento | Conteúdo |
 |---|---|
-| [Site](https://havaianasdestruido.github.io/BASICGOL/) | guias, referência gerada do código e relatórios |
+| [Site](https://pato.is-a.dev/BASICGOL/) | guias, referência gerada do código e relatórios |
 | [`docs/01-especificacao.md`](docs/01-especificacao.md) | especificação da linguagem |
 | [`docs/02-referencia.md`](docs/02-referencia.md) | palavras-chave, operadores, tipos e biblioteca |
 | [`docs/06-tipos-e-expressoes.md`](docs/06-tipos-e-expressoes.md) | tipos, conversões, precedência e estouro |
