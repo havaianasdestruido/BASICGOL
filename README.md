@@ -167,6 +167,12 @@ no uso diário:
 9. **Sem rede de segurança em tempo de execução**: sem checagem de limites e sem exceções; estouro de inteiro com sinal é comportamento indefinido de C.
 10. **C11 obrigatório**: C99 é rejeitado com mensagem clara e C++ não é suportado (D-15).
 
+## Projetos que usam BASICGOL
+
+- [havaianasdestruido/basicgol-examples](https://github.com/havaianasdestruido/basicgol-examples) - Versão em BASICGOL do repositório DevopediaOrg/c-examples
+- [havaianasdestruido/beginners-basicgol-program-examples](https://github.com/havaianasdestruido/beginners-basicgol-program-examples) - Versão em BASICGOL do repositório gouravthakur39/beginners-C-program-examples
+- [havaianasdestruido/arduino-examples-basicgol](https://github.com/havaianasdestruido/arduino-examples-basicgol) - Versão em BASICGOL do repositório arduino/arduino-examples
+
 ## Licença
 
 Apache License 2.0 — ver [`LICENSE`](LICENSE).
