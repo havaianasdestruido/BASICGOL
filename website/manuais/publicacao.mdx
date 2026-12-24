@@ -110,7 +110,12 @@ selecione **GitHub Actions** como fonte. O workflow precisa de `pages: write` e
 `id-token: write`; não usa branch `gh-pages` nem token pessoal. Pull requests fazem build,
 mas não publicam.
 
-A URL padrão é `https://pato.is-a.dev/BASICGOL/`. Para outro repositório ou
+A URL canônica é `https://pato.is-a.dev/BASICGOL/`. O domínio é declarado ao
+GitHub Pages pelo arquivo `website/static/CNAME` (copiado para a raiz do
+artifact) e os canonicals, `og:url` e sitemap derivam de `DOCS_URL` e
+`DOCS_BASE_URL`, fixos no workflow — não lidos de variáveis do repositório,
+para que um valor obsoleto (como o antigo `havaianasdestruido.github.io`) não
+volte a gerar canonicals com o domínio errado. Para outro repositório ou
 domínio, ajuste `DOCS_REPOSITORY_URL`, `DOCS_URL` e `DOCS_BASE_URL` no ambiente do build e
 os links institucionais do config. `baseUrl` deve começar e terminar com `/`.
 
@@ -118,8 +123,8 @@ os links institucionais do config. `baseUrl` deve começar e terminar com `/`.
 
 | Variável | Efeito | Padrão |
 |---|---|---|
-| `DOCS_URL` | URL pública usada nos metadados | `https://pato.is-a.dev` |
-| `DOCS_BASE_URL` | prefixo de rota do site | `/BASICGOL/` |
+| `DOCS_URL` | URL pública usada nos metadados (canonical, `og:url`, sitemap) | `https://pato.is-a.dev` (fixo no workflow) |
+| `DOCS_BASE_URL` | prefixo de rota do site | `/BASICGOL/` (nome do repositório, no workflow) |
 | `DOCS_REPOSITORY_URL` | base dos permalinks de fonte | repositório no GitHub |
 | `DOCS_COMMIT` / `GITHUB_SHA` | commit usado nos permalinks | HEAD local |
 
@@ -206,6 +211,7 @@ python3 tools/gerar_documentacao.py --strict
 python3 tools/gerar_documentacao.py --check
 python3 -m unittest discover -s tests/documentacao -v
 cd website && npm run typecheck && npm run build
+python3 tests/documentacao/check_canonical.py
 ```
 
 ## O que é versionado e o que é gerado

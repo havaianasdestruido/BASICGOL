@@ -91,8 +91,12 @@ jobs:
       - name: Build Docusaurus
         working-directory: website
         env:
-          DOCS_URL: ${{ vars.DOCS_URL || 'https://pato.is-a.dev' }}
-          DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL || format('/{0}/', github.event.repository.name) }}
+          # Domínio canônico fixo: canonical, og:url e sitemap derivam daqui.
+          # Não ler de vars.* para que uma variável obsoleta do repositório
+          # (ex.: o antigo havaianasdestruido.github.io) não volte a gerar
+          # canonicals com o domínio errado em todas as páginas.
+          DOCS_URL: 'https://pato.is-a.dev'
+          DOCS_BASE_URL: ${{ format('/{0}/', github.event.repository.name) }}
         run: npm run build:only
 
       - name: Verificar publicação do playground
@@ -100,8 +104,14 @@ jobs:
 
       - name: Verificar publicação do llms.txt
         env:
-          DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL || format('/{0}/', github.event.repository.name) }}
+          DOCS_BASE_URL: ${{ format('/{0}/', github.event.repository.name) }}
         run: python tests/documentacao/check_llms_build.py
+
+      - name: Verificar canonicals
+        env:
+          DOCS_URL: 'https://pato.is-a.dev'
+          DOCS_BASE_URL: ${{ format('/{0}/', github.event.repository.name) }}
+        run: python tests/documentacao/check_canonical.py
 
       - name: Configurar Pages
         if: github.event_name != 'pull_request'
