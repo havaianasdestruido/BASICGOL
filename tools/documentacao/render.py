@@ -64,8 +64,16 @@ def quote(text: str) -> str:
 
 
 def plain(text: str) -> str:
-    """Reduz texto Markdown a uma descrição curta para metadados."""
-    return re.sub(r"\s+", " ", re.sub(r"[`*#<>]", "", text)).strip()[:180]
+    """Reduz texto Markdown a uma descrição curta para metadados.
+
+    Limita a 155 caracteres cortando na última palavra inteira, para a meta
+    description não passar do tamanho que os buscadores exibem nem terminar
+    no meio de uma palavra.
+    """
+    text = re.sub(r"\s+", " ", re.sub(r"[`*#<>]", "", text)).strip()
+    if len(text) <= 155:
+        return text
+    return text[:155].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
 
 
 def code_language(path: str) -> str:
